@@ -2,160 +2,173 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>สแกนใบหน้าบันทึกเวลา - บริษัท มัลติโปรพลาส จำกัด</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Face Scanner - MULTIPRO PLAST</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
   <script src="js/api-config.js"></script>
-  <!-- ใช้ CDN ที่เสถียรสำหรับ face-api.js -->
-  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+  <!-- ใช้ CDN ของ face-api.js ที่รองรับ CORS และ Vercel ได้ดีที่สุด -->
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: 'Sarabun', 'Padauk', sans-serif;
+      font-family: 'Sarabun', sans-serif;
       min-height: 100vh;
-      background-color: #f8fafc;
-      color: #334155;
+      background-color: #0d1117;
+      color: #c9d1d9;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px 16px 50px;
+      padding: env(safe-area-inset-top) 16px 50px;
     }
-    .header { text-align: center; margin-bottom: 20px; }
-    .company-name { font-size: 1.1rem; font-weight: 700; color: #6366f1; margin-bottom: 5px; }
-    #scanTypeTitle { font-size: 1.5rem; color: #1e293b; font-weight: 700; }
+    .header { text-align: center; margin: 20px 0; width: 100%; }
+    .company { font-size: 0.85rem; color: #58a6ff; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
+    .title { font-size: 1.4rem; color: #f0f6fc; font-weight: 700; }
     
-    .video-container {
+    .video-wrap {
       position: relative;
       width: 100%;
-      max-width: 400px;
+      max-width: 380px;
       aspect-ratio: 3/4;
       background: #000;
-      border-radius: 24px;
+      border-radius: 30px;
       overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-      border: 4px solid white;
+      border: 2px solid #30363d;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     }
-    video { width: 100%; height: 100%; object-fit: cover; }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
     
-    .scan-overlay {
+    .overlay {
       position: absolute;
       top: 0; left: 0; width: 100%; height: 100%;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       pointer-events: none;
     }
-    .face-guide {
+    .guide-box {
       width: 70%; height: 60%;
-      border: 2px dashed rgba(255,255,255,0.5);
-      border-radius: 50% / 45%;
+      border: 2px solid rgba(88, 166, 255, 0.4);
+      border-radius: 40px;
+      position: relative;
     }
+    .guide-box::after {
+      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+      background: #58a6ff; box-shadow: 0 0 15px #58a6ff;
+      animation: scanAnim 2.5s infinite ease-in-out;
+    }
+    @keyframes scanAnim { 0%, 100% { top: 0%; opacity: 0.2; } 50% { top: 100%; opacity: 1; } }
     
-    .btn-start {
-      margin-top: 30px;
-      padding: 16px 45px;
-      font-size: 1.1rem;
-      font-weight: 600;
-      background: #6366f1;
-      color: white;
-      border: none;
-      border-radius: 50px;
-      cursor: pointer;
-      box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
-      transition: all 0.3s;
-    }
-    .btn-start:disabled { background: #cbd5e1; cursor: not-allowed; }
-
-    #errorMessage {
+    #statusBadge {
       margin-top: 15px;
-      padding: 10px 20px;
-      background: #fef2f2;
-      border: 1px solid #fee2e2;
-      color: #dc2626;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      display: none;
-      max-width: 400px;
-      text-align: center;
+      padding: 6px 16px;
+      background: rgba(48, 54, 61, 0.8);
+      border-radius: 20px;
+      font-size: 0.85rem;
+      border: 1px solid #30363d;
     }
 
-    /* Modal */
+    .btn-main {
+      margin-top: 30px;
+      width: 100%;
+      max-width: 280px;
+      padding: 16px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      background: #238636;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(35, 134, 54, 0.3);
+      transition: 0.2s;
+    }
+    .btn-main:active { transform: scale(0.98); }
+    .btn-main:disabled { background: #21262d; color: #484f58; cursor: not-allowed; box-shadow: none; }
+
+    #errorCard {
+      margin-top: 20px;
+      padding: 15px;
+      background: #3e1e1e;
+      border: 1px solid #f85149;
+      color: #ff7b72;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      display: none;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    /* Modal Styling */
     .modal {
       display: none; position: fixed; top:0; left:0; width:100%; height:100%;
-      background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center;
+      background: rgba(1, 4, 9, 0.9); z-index: 1000; align-items: center; justify-content: center;
       padding: 20px;
     }
-    .modal-content {
-      background: white; padding: 30px; border-radius: 24px;
-      width: 100%; max-width: 350px; text-align: center;
+    .modal-box {
+      background: #161b22; padding: 30px; border-radius: 20px;
+      width: 100%; max-width: 340px; text-align: center; border: 1px solid #30363d;
     }
-    .btn-confirm {
+    .btn-action {
       width: 100%; padding: 14px; margin-top: 20px;
-      background: #10b981; border-radius: 12px; border: none; color: white;
-      font-weight: 600; font-size: 1rem; cursor: pointer;
-    }
-    .btn-cancel {
-      width: 100%; padding: 12px; margin-top: 10px;
-      background: transparent; color: #64748b; border: none; font-size: 0.9rem;
+      background: #1f6feb; border-radius: 10px; border: none; color: white;
+      font-weight: 700; cursor: pointer;
     }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <div class="company-name">บริษัท มัลติโปรพลาส จำกัด</div>
-    <h2 id="scanTypeTitle">สแกนใบหน้า</h2>
-    <p id="mainStatus">⏳ กำลังเตรียมระบบ...</p>
+    <p class="company">MULTIPRO PLAST</p>
+    <h1 class="title" id="pageTitle">สแกนใบหน้า</h1>
+    <p id="mainInfo" style="margin-top: 8px; color: #8b949e; font-size: 0.9rem;">⏳ กำลังตั้งค่าระบบ...</p>
   </div>
 
-  <div id="errorMessage"></div>
+  <div id="errorCard"></div>
 
-  <div class="video-container">
+  <div class="video-wrap">
     <video id="video" autoplay muted playsinline></video>
-    <div class="scan-overlay">
-      <div class="face-guide"></div>
-      <div id="overlayStatus" style="margin-top: 20px; background: rgba(0,0,0,0.6); color: white; padding: 5px 15px; border-radius: 20px; font-size: 0.8rem;">
-        พร้อมเริ่มสแกน
-      </div>
+    <div class="overlay">
+      <div class="guide-box"></div>
+      <div id="statusBadge">รอสักครู่...</div>
     </div>
   </div>
 
-  <button id="btnStart" class="btn-start">เริ่มการสแกน <br><span style="font-size: 0.8rem; font-weight: normal;">စကင်န်ဖတ်ခြင်းကို စတင်ပါ</span></button>
-  <a href="index.html" style="margin-top: 20px; color: #64748b; text-decoration: none; font-size: 0.9rem;">🔙 กลับหน้าหลัก</a>
+  <button id="btnAction" class="btn-main" disabled>เริ่มสแกน <br><span style="font-size: 0.75rem; opacity: 0.8;">စတင်ပါ</span></button>
+
+  <a href="index.html" style="margin-top: 25px; color: #8b949e; text-decoration: none; font-size: 0.9rem;">กลับหน้าหลัก</a>
 
   <div id="confirmModal" class="modal">
-    <div class="modal-content">
-      <p style="color: #64748b; font-size: 0.9rem;">พบรายชื่อพนักงาน</p>
-      <h3 id="detectedName" style="font-size: 1.5rem; margin: 10px 0;">...</h3>
-      <p id="attendanceLabel" style="font-weight: 600; color: #1e293b;"></p>
-      <div id="locationInfo" style="font-size: 0.8rem; margin: 15px 0;">📍 กำลังตรวจสอบ GPS...</div>
-      <button id="btnSubmit" class="btn-confirm">✅ ยืนยันบันทึกเวลา</button>
-      <button class="btn-cancel" onclick="location.reload()">ยกเลิก (พยายามใหม่)</button>
+    <div class="modal-box">
+      <p style="color: #8b949e; font-size: 0.85rem;">ยืนยันตัวตนสำเร็จ</p>
+      <h2 id="userName" style="font-size: 1.8rem; margin: 10px 0; color: #58a6ff;">-</h2>
+      <p id="typeLabel" style="font-weight: 600; color: #f0f6fc;"></p>
+      <div id="gpsStatus" style="font-size: 0.8rem; margin: 15px 0; color: #8b949e; background: #0d1117; padding: 10px; border-radius: 8px;">📡 กำลังหาพิกัด...</div>
+      <button id="btnConfirm" class="btn-action">ยืนยันบันทึกข้อมูล</button>
+      <button style="background:transparent; color:#f85149; border:none; margin-top:15px; cursor:pointer;" onclick="location.reload()">ยกเลิก</button>
     </div>
   </div>
 
-  <script>
-    const MATCH_THRESHOLD = 0.45;
+  <script crossorigin="anonymous">
     const API_URL = localStorage.getItem('gasApiUrl') || GAS_API_URL;
     const urlParams = new URLSearchParams(window.location.search);
     const SCAN_TYPE = urlParams.get('type') || 'เข้างาน';
-
+    
     const video = document.getElementById('video');
-    const btnStart = document.getElementById('btnStart');
-    const mainStatus = document.getElementById('mainStatus');
-    const errDiv = document.getElementById('errorMessage');
+    const btnAction = document.getElementById('btnAction');
+    const mainInfo = document.getElementById('mainInfo');
+    const statusBadge = document.getElementById('statusBadge');
     
     let faceMatcher = null;
     let config = null;
 
-    document.getElementById('scanTypeTitle').innerText = 'สแกน' + SCAN_TYPE;
-    document.getElementById('attendanceLabel').innerText = 'ยืนยันการ "' + SCAN_TYPE + '" ใช่หรือไม่?';
+    document.getElementById('pageTitle').innerText = 'สแกน' + SCAN_TYPE;
+    document.getElementById('typeLabel').innerText = 'บันทึกเวลา: ' + SCAN_TYPE;
 
-    async function init() {
+    async function initSystem() {
       try {
-        if (!API_URL) throw new Error('ไม่พบ API URL กรุณาตั้งค่าระบบก่อน');
-        
-        mainStatus.innerText = '⚙️ กำลังโหลด AI Models...';
-        // เปลี่ยนมาใช้ Path ของ Model จาก CDN ที่ระบุไว้อย่างเจาะจง
-        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+        if (!API_URL) throw new Error('API URL is missing. Please set it in Config.');
+
+        mainInfo.innerText = '⚙️ กำลังโหลดโมเดล AI...';
+        // ใช้ Model จาก CDN ตรงๆ
+        const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
         
         await Promise.all([
           faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
@@ -163,145 +176,129 @@
           faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
         ]);
 
-        mainStatus.innerText = '📡 กำลังเชื่อมต่อข้อมูลพนักงาน...';
-        const [faceRes, configRes] = await Promise.all([
-          fetch(API_URL + '?action=getKnownFaces').then(r => r.json()),
-          fetch(API_URL + '?action=getConfig').then(r => r.json())
+        mainInfo.innerText = '📡 กำลังซิงค์ข้อมูล...';
+        const [faces, cfg] = await Promise.all([
+          fetch(`${API_URL}?action=getKnownFaces`).then(r => r.json()),
+          fetch(`${API_URL}?action=getConfig`).then(r => r.json())
         ]);
 
-        config = configRes;
+        config = cfg;
         
-        if (faceRes.users && faceRes.users.length > 0) {
-          const labeledDescriptors = faceRes.users.map(u => 
+        if (faces.users && faces.users.length > 0) {
+          const labeled = faces.users.map(u => 
             new faceapi.LabeledFaceDescriptors(u.name, [new Float32Array(u.descriptor)])
           );
-          faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD);
-          mainStatus.innerText = '✅ ระบบพร้อมทำงาน';
-          mainStatus.style.color = '#10b981';
+          faceMatcher = new faceapi.FaceMatcher(labeled, 0.45);
+          mainInfo.innerText = '✅ ระบบพร้อมสแกน';
+          btnAction.disabled = false;
+          statusBadge.innerText = 'กดปุ่มเพื่อเริ่ม';
         } else {
-          throw new Error('ไม่พบข้อมูลพนักงานในระบบ กรุณาลงทะเบียนก่อน');
+          throw new Error('No registered users found.');
         }
       } catch (e) {
-        showError(e.message);
-        btnStart.disabled = true;
+        showGlobalError(e.message);
       }
     }
 
-    btnStart.onclick = async () => {
-      errDiv.style.display = 'none';
+    btnAction.onclick = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } 
+          video: { facingMode: 'user', width: 640, height: 480 } 
         });
         video.srcObject = stream;
-        btnStart.style.display = 'none';
-        startScanning();
+        btnAction.style.display = 'none';
+        processFace();
       } catch (e) {
-        showError('ไม่สามารถเปิดกล้องได้: ' + (e.name === 'NotAllowedError' ? 'คุณปฏิเสธการเข้าถึงกล้อง' : e.message));
+        showGlobalError('กล้องไม่ทำงาน: โปรดใช้ HTTPS และกดอนุญาตกล้อง');
       }
     };
 
-    async function startScanning() {
-      document.getElementById('overlayStatus').innerText = '🔍 กำลังค้นหาใบหน้า...';
-      const scanLoop = async () => {
-        if (video.paused || video.ended || !faceMatcher) return;
+    async function processFace() {
+      statusBadge.innerText = '🔍 สแกนใบหน้า...';
+      const loop = async () => {
+        if (video.paused || video.ended) return;
+        const result = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
         
-        const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
-        
-        if (detection) {
-          const match = faceMatcher.findBestMatch(detection.descriptor);
+        if (result) {
+          const match = faceMatcher.findBestMatch(result.descriptor);
           if (match.label !== 'unknown') {
-            document.getElementById('detectedName').innerText = match.label;
-            showConfirm(match.label);
+            document.getElementById('userName').innerText = match.label;
+            document.getElementById('confirmModal').style.display = 'flex';
+            runGPS(match.label);
             return;
           } else {
-            document.getElementById('overlayStatus').innerText = '❌ ไม่พบรายชื่อพนักงาน';
+            statusBadge.innerText = '❌ ไม่พบข้อมูล';
           }
+        } else {
+          statusBadge.innerText = '👤 มองที่กล้อง...';
         }
-        setTimeout(scanLoop, 500);
+        setTimeout(loop, 500);
       };
-      scanLoop();
+      loop();
     }
 
-    function showConfirm(name) {
-      document.getElementById('confirmModal').style.display = 'flex';
-      checkLocation();
-    }
-
-    function checkLocation() {
+    function runGPS(name) {
       if (!navigator.geolocation) {
-        updateLocationStatus('❌ Browser ไม่รองรับ GPS', '#dc2626', true);
+        updateGPS('❌ GPS ไม่รองรับ', '#ff7b72', true);
         return;
       }
-
       navigator.geolocation.getCurrentPosition(
-        pos => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const dist = haversineKm(lat, lng, config.lat, config.lng);
-          
-          if (config.radius === 0 || dist <= config.radius) {
-            updateLocationStatus('✅ อยู่ในพื้นที่ปฏิบัติงาน', '#10b981', false);
-            document.getElementById('btnSubmit').onclick = () => finalSubmit(lat, lng);
+        p => {
+          const d = calcDist(p.coords.latitude, p.coords.longitude, config.lat, config.lng);
+          if (config.radius === 0 || d <= config.radius) {
+            updateGPS('✅ พิกัดถูกต้อง (' + d.toFixed(2) + ' กม.)', '#3fb950', false);
+            document.getElementById('btnConfirm').onclick = () => submitData(p.coords.latitude, p.coords.longitude);
           } else {
-            updateLocationStatus('❌ นอกพื้นที่พิกัด (' + dist.toFixed(2) + ' กม.)', '#dc2626', true);
+            updateGPS('❌ นอกพื้นที่ (' + d.toFixed(2) + ' กม.)', '#ff7b72', true);
           }
         },
-        err => {
-          updateLocationStatus('❌ GPS Error: ' + err.message, '#dc2626', config.radius > 0);
-        },
+        e => updateGPS('❌ GPS Error: ' + e.message, '#ff7b72', config.radius > 0),
         { enableHighAccuracy: true }
       );
     }
 
-    async function finalSubmit(lat, lng) {
-      const btn = document.getElementById('btnSubmit');
-      btn.disabled = true;
-      btn.innerText = '⏳ กำลังบันทึก...';
-
+    async function submitData(lat, lng) {
+      const btn = document.getElementById('btnConfirm');
+      btn.disabled = true; btn.innerText = '⌛ บันทึก...';
       try {
-        const res = await fetch(API_URL, {
+        await fetch(API_URL, {
           method: 'POST',
           body: JSON.stringify({
             action: 'logAttendance',
-            name: document.getElementById('detectedName').innerText,
+            name: document.getElementById('userName').innerText,
             lat, lng, type: SCAN_TYPE
           })
         });
-        const data = await res.json();
-        alert('✅ บันทึก' + SCAN_TYPE + 'สำเร็จ');
+        alert('บันทึกสำเร็จ!');
         window.location.href = 'index.html';
       } catch (e) {
-        alert('❌ บันทึกล้มเหลว: ' + e.message);
+        alert('Error: ' + e.message);
         btn.disabled = false;
-        btn.innerText = '✅ ยืนยันบันทึกเวลา';
       }
     }
 
-    function updateLocationStatus(msg, color, block) {
-      const info = document.getElementById('locationInfo');
-      info.innerText = msg;
-      info.style.color = color;
-      document.getElementById('btnSubmit').disabled = block;
+    function updateGPS(m, c, b) {
+      const g = document.getElementById('gpsStatus');
+      g.innerText = m; g.style.color = c;
+      document.getElementById('btnConfirm').disabled = b;
     }
 
-    function haversineKm(lat1, lon1, lat2, lon2) {
+    function calcDist(la1, lo1, la2, lo2) {
       const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+      const dLa = (la2-la1)*Math.PI/180;
+      const dLo = (lo2-lo1)*Math.PI/180;
+      const a = Math.sin(dLa/2)**2 + Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     }
 
-    function showError(msg) {
-      errDiv.innerText = msg;
-      errDiv.style.display = 'block';
-      mainStatus.innerText = '❌ เกิดข้อผิดพลาด';
-      mainStatus.style.color = '#dc2626';
+    function showGlobalError(m) {
+      const card = document.getElementById('errorCard');
+      card.innerText = 'ERROR: ' + m;
+      card.style.display = 'block';
+      mainInfo.innerText = '⚠️ ระบบหยุดทำงาน';
     }
 
-    window.onload = init;
+    window.onload = initSystem;
   </script>
 </body>
 </html>
